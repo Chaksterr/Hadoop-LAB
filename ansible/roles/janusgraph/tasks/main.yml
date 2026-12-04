@@ -4,7 +4,7 @@
 #   - le graphe est stocke dans la table HBase {{ janusgraph_hbase_table }} (donc dans HDFS)
 #   - la connexion passe par le quorum ZooKeeper (le graphe survit a la panne du HMaster actif)
 #   - index de recherche Lucene local, dans {{ janusgraph_index_dir }}
-# Le serveur n'est pas demarre ici : voir start_janusgraph.yml.
+# Le serveur n'est pas demarre ici : voir playbooks/start_janusgraph.yml.
 
 - name: Install unzip (needed to extract the JanusGraph zip)
   apt:

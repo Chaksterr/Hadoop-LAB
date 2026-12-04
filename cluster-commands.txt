@@ -70,9 +70,9 @@ HBase       http://192.168.56.10:16010
 
 ANSIBLE  (from laptop, in ansible/)
 -------
-ansible-playbook -i inventory.ini start_cluster.yml
-ansible-playbook -i inventory.ini stop_cluster.yml
-ansible-playbook -i inventory.ini start_kafka.yml    (Kafka lab)
-ansible-playbook -i inventory.ini stop_kafka.yml     (Kafka lab)
-ansible-playbook -i inventory.ini start_janusgraph.yml  (JanusGraph lab)
-ansible-playbook -i inventory.ini stop_janusgraph.yml   (JanusGraph lab)
+ansible-playbook -i inventory.ini playbooks/start_cluster.yml
+ansible-playbook -i inventory.ini playbooks/stop_cluster.yml
+ansible-playbook -i inventory.ini playbooks/start_kafka.yml    (Kafka lab)
+ansible-playbook -i inventory.ini playbooks/stop_kafka.yml     (Kafka lab)
+ansible-playbook -i inventory.ini playbooks/start_janusgraph.yml  (JanusGraph lab)
+ansible-playbook -i inventory.ini playbooks/stop_janusgraph.yml   (JanusGraph lab)

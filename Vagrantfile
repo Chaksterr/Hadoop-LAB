@@ -34,6 +34,7 @@ Vagrant.configure("2") do |config|
         node.vm.provision "ansible" do |ansible|
           ansible.playbook = "ansible/site.yml"
           ansible.inventory_path = "ansible/inventory.ini"
+          ansible.config_file = "ansible/ansible.cfg"   # roles_path = roles (playbooks/ needs it)
           ansible.limit = "all"
           ansible.verbose = "v"
         end

@@ -137,8 +137,8 @@ hdfs dfsadmin -report | grep "Live datanodes"
 ### Start and stop
 Run from the `ansible/` folder:
 ```bash
-ansible-playbook -i inventory.ini start_cluster.yml   # HDFS → YARN → Hive → HBase
-ansible-playbook -i inventory.ini stop_cluster.yml    # HBase → Hive → YARN → HDFS
+ansible-playbook -i inventory.ini playbooks/start_cluster.yml   # HDFS → YARN → Hive → HBase
+ansible-playbook -i inventory.ini playbooks/stop_cluster.yml    # HBase → Hive → YARN → HDFS
 ```
 Always stop the cluster before `vagrant halt`. For the manual commands, see [`cluster-commands.txt`](cluster-commands.txt).
 
@@ -170,14 +170,16 @@ scan 'users'
 ├── cluster-commands.txt     # manual start/stop commands
 └── ansible/
     ├── site.yml             # full installation (run by vagrant up)
-    ├── start_cluster.yml    # start all services
-    ├── stop_cluster.yml     # stop all services
+    ├── ansible.cfg          # Ansible settings (roles_path = roles)
     ├── inventory.ini        # list of nodes
     ├── group_vars/all.yml   # versions, paths and passwords
-    ├── start_kafka.yml      # Kafka lab: ZooKeeper → 3 brokers → topic INGTopic
-    ├── stop_kafka.yml       # Kafka lab: brokers → ZooKeeper
-    ├── start_janusgraph.yml # JanusGraph lab: ZooKeeper → HDFS → HBase → JanusGraph Server
-    ├── stop_janusgraph.yml  # JanusGraph lab: JanusGraph → HBase → HDFS → ZooKeeper
+    ├── playbooks/           # start / stop playbooks
+    │   ├── start_cluster.yml     # start all services
+    │   ├── stop_cluster.yml      # stop all services
+    │   ├── start_kafka.yml       # Kafka lab: ZooKeeper → 3 brokers → topic INGTopic
+    │   ├── stop_kafka.yml        # Kafka lab: brokers → ZooKeeper
+    │   ├── start_janusgraph.yml  # JanusGraph lab: ZooKeeper → HDFS → HBase → JanusGraph Server
+    │   └── stop_janusgraph.yml   # JanusGraph lab: JanusGraph → HBase → HDFS → ZooKeeper
     └── roles/               # common · hadoop · format_master · mysql · hive · zookeeper · hbase · kafka · jupyter · janusgraph
 ```
 
@@ -191,6 +193,6 @@ scan 'users'
 - HBase HA is installed by the `zookeeper` and `hbase` roles (`HBASE_MANAGES_ZK=false`: HBase uses the shared ZooKeeper quorum).
 - Kafka 3.9.2 runs in ZooKeeper mode (the last line that supports it; Kafka 4.0 uses KRaft only). Its data lives under `/kafka` in the shared ZooKeeper quorum.
 - Jupyter: `jupyter notebook --ip=0.0.0.0 --port=8888 --no-browser --notebook-dir=~/notebooks`, then open `http://192.168.56.10:8888`. The notebook is `kafka_ingtopic_stream.ipynb`.
-- JanusGraph 1.0.1 (Java 8, HBase 2.5) is installed on master by the `janusgraph` role. Start it with `start_janusgraph.yml` (YARN and Hive are skipped to save RAM), then on master: `cd ~/janusgraph && bin/gremlin.sh`, `:remote connect tinkerpop.server conf/remote.yaml session`, `:remote console`. Its log is `~/janusgraph/logs/janusgraph.log`. `stop_cluster.yml` stops JanusGraph before HBase.
-- Don't use `stop-hbase.sh`: in HBase 2.5.12 it hangs. `stop_cluster.yml` handles HBase correctly.
+- JanusGraph 1.0.1 (Java 8, HBase 2.5) is installed on master by the `janusgraph` role. Start it with `playbooks/start_janusgraph.yml` (YARN and Hive are skipped to save RAM), then on master: `cd ~/janusgraph && bin/gremlin.sh`, `:remote connect tinkerpop.server conf/remote.yaml session`, `:remote console`. Its log is `~/janusgraph/logs/janusgraph.log`. `playbooks/stop_cluster.yml` stops JanusGraph before HBase.
+- Don't use `stop-hbase.sh`: in HBase 2.5.12 it hangs. `playbooks/stop_cluster.yml` handles HBase correctly.
 - Clean reinstall: `vagrant destroy -f && vagrant up`

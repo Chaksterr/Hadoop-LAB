@@ -1,11 +1,11 @@
 ---
-# ansible/stop_cluster.yml
+# ansible/playbooks/stop_cluster.yml
 # Run whenever you want to shut the cluster down cleanly
 # (e.g. before `vagrant halt`).
 #
 # Usage:
 #   cd ansible
-#   ansible-playbook stop_cluster.yml
+#   ansible-playbook -i inventory.ini playbooks/stop_cluster.yml
 
 - name: Stop JanusGraph Server (before HBase, so it closes the graph cleanly)
   hosts: masters

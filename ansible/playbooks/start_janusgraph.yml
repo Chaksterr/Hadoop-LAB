@@ -1,12 +1,12 @@
 ---
-# ansible/start_janusgraph.yml
+# ansible/playbooks/start_janusgraph.yml
 # Demarre uniquement ce qu'il faut pour le TP JanusGraph sur HBase :
 #   ZooKeeper (3 noeuds) -> HDFS -> HBase HA -> JanusGraph Server (master, port 8182)
 # YARN et Hive ne sont pas necessaires (economie de RAM).
 #
 # Usage :
 #   cd ansible
-#   ansible-playbook -i inventory.ini start_janusgraph.yml
+#   ansible-playbook -i inventory.ini playbooks/start_janusgraph.yml
 # Puis, sur master (utilisateur hadoop) :
 #   cd ~/janusgraph && bin/gremlin.sh
 #   :remote connect tinkerpop.server conf/remote.yaml session
