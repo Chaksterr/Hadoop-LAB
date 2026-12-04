@@ -7,6 +7,16 @@
 #   cd ansible
 #   ansible-playbook stop_cluster.yml
 
+- name: Stop JanusGraph Server (before HBase, so it closes the graph cleanly)
+  hosts: masters
+  become: yes
+  become_user: "{{ hadoop_user }}"
+  tasks:
+    - name: Stop JanusGraph Server
+      include_role:
+        name: janusgraph
+        tasks_from: stop
+
 - name: Make sure the ZooKeeper quorum is up (HBase needs it to shut down cleanly)
   hosts: zookeepers
   become: yes

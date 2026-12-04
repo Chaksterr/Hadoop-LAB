@@ -39,6 +39,19 @@ KAFKA LAB  (ZooKeeper -> Kafka ; no HDFS/HBase needed)
 STOP: for n in master datanode1 datanode2; do ssh $n '~/kafka/bin/kafka-server-stop.sh'; done
       then stop ZooKeeper on the 3 nodes (zkServer.sh stop)
 
+JANUSGRAPH LAB  (ZooKeeper -> HDFS -> HBase -> JanusGraph ; no YARN/Hive needed)
+--------------
+1. for n in master datanode1 datanode2; do ssh $n '~/zookeeper/bin/zkServer.sh start'; done
+2. start-dfs.sh && hdfs dfsadmin -safemode wait
+3. start-hbase.sh
+4. echo status | hbase shell -n                (expect 1 active master, 1 backup masters, 2 servers)
+5. cd ~/janusgraph && export JAVA_OPTIONS="-Xms256m -Xmx768m"
+6. bin/janusgraph-server.sh start conf/gremlin-server/gremlin-server-hbase.yaml
+7. grep "Channel started" logs/janusgraph.log   (log is janusgraph.log, port 8182)
+8. bin/gremlin.sh  ->  :remote connect tinkerpop.server conf/remote.yaml session  ->  :remote console
+STOP: ~/janusgraph/bin/janusgraph-server.sh stop   (before HBase), then the normal STOP above
+
+
 CHECK
 -----
 jps                                  master:    NameNode, ResourceManager, HMaster, QuorumPeerMain ...
@@ -61,3 +74,5 @@ ansible-playbook -i inventory.ini start_cluster.yml
 ansible-playbook -i inventory.ini stop_cluster.yml
 ansible-playbook -i inventory.ini start_kafka.yml    (Kafka lab)
 ansible-playbook -i inventory.ini stop_kafka.yml     (Kafka lab)
+ansible-playbook -i inventory.ini start_janusgraph.yml  (JanusGraph lab)
+ansible-playbook -i inventory.ini stop_janusgraph.yml   (JanusGraph lab)

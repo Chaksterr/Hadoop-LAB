@@ -78,3 +78,13 @@ jupyter_packages:
   - notebook
   - kafka-python
   - matplotlib
+
+# JanusGraph (sur master uniquement), graphe stocke dans HBase via le quorum ZooKeeper
+janusgraph_version: "1.0.1"
+janusgraph_home: "{{ hadoop_install_dir }}/janusgraph"
+janusgraph_mirror: "https://github.com/JanusGraph/janusgraph/releases/download/v{{ janusgraph_version }}/janusgraph-{{ janusgraph_version }}.zip"
+janusgraph_port: 8182
+janusgraph_hbase_table: "janusgraph"
+janusgraph_index_dir: "{{ janusgraph_home }}/data/index"
+janusgraph_server_yaml: "{{ janusgraph_home }}/conf/gremlin-server/gremlin-server-hbase.yaml"
+janusgraph_java_options: "-Xms256m -Xmx768m"

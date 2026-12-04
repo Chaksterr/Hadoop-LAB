@@ -1,0 +1,97 @@
+---
+# ansible/start_janusgraph.yml
+# Demarre uniquement ce qu'il faut pour le TP JanusGraph sur HBase :
+#   ZooKeeper (3 noeuds) -> HDFS -> HBase HA -> JanusGraph Server (master, port 8182)
+# YARN et Hive ne sont pas necessaires (economie de RAM).
+#
+# Usage :
+#   cd ansible
+#   ansible-playbook -i inventory.ini start_janusgraph.yml
+# Puis, sur master (utilisateur hadoop) :
+#   cd ~/janusgraph && bin/gremlin.sh
+#   :remote connect tinkerpop.server conf/remote.yaml session
+#   :remote console
+
+- name: Start the ZooKeeper quorum
+  hosts: zookeepers
+  become: yes
+  become_user: "{{ hadoop_user }}"
+  tasks:
+    - name: Start ZooKeeper and wait for the quorum
+      include_role:
+        name: zookeeper
+        tasks_from: start
+
+- name: Start HDFS and HBase HA
+  hosts: masters
+  become: yes
+  become_user: "{{ hadoop_user }}"
+  environment:
+    JAVA_HOME: "{{ java_home }}"
+    HADOOP_HOME: "{{ hadoop_home }}"
+    HADOOP_CONF_DIR: "{{ hadoop_home }}/etc/hadoop"
+    HBASE_HOME: "{{ hbase_home }}"
+  tasks:
+    - name: Check whether the NameNode is already running
+      shell: "pgrep -f 'proc_[n]amenode'"
+      register: namenode_running
+      failed_when: false
+      changed_when: false
+
+    - name: Start HDFS (NameNode + DataNodes)
+      shell: "{{ hadoop_home }}/sbin/start-dfs.sh"
+      when: namenode_running.rc != 0
+
+    - name: Wait for HDFS to leave safe mode (HBase cannot write before that)
+      shell: "{{ hadoop_home }}/bin/hdfs dfsadmin -safemode wait"
+      changed_when: false
+
+    - name: Check whether an HMaster is running
+      shell: "pgrep -f -- '-Dproc_[m]aster'"
+      register: hmaster_running
+      failed_when: false
+      changed_when: false
+
+    - name: Start HBase HA (HMaster actif + HMaster de secours + RegionServers)
+      shell: "{{ hbase_home }}/bin/start-hbase.sh"
+      when: hmaster_running.rc != 0
+
+    - name: Wait until HBase has an active master and its RegionServers
+      shell: "echo status | {{ hbase_home }}/bin/hbase shell -n 2>/dev/null | grep 'active master'"
+      register: hbase_status
+      until: hbase_status.rc == 0 and ((hbase_status.stdout | regex_search('(\\d+) servers', '\\1')) or ['0']) | first | int >= (groups['datanodes'] | length)
+      retries: 30
+      delay: 5
+      changed_when: false
+
+    - name: Show HBase status
+      debug:
+        msg: "{{ hbase_status.stdout }}"
+
+- name: Start JanusGraph Server
+  hosts: masters
+  become: yes
+  become_user: "{{ hadoop_user }}"
+  environment:
+    JAVA_HOME: "{{ java_home }}"
+    HBASE_HOME: "{{ hbase_home }}"
+  tasks:
+    - name: Start JanusGraph Server and wait for port {{ janusgraph_port }}
+      include_role:
+        name: janusgraph
+        tasks_from: start
+
+    - name: Check that the graph table exists in HBase
+      shell: "echo list | {{ hbase_home }}/bin/hbase shell -n 2>/dev/null | grep -x '{{ janusgraph_hbase_table }}'"
+      register: janusgraph_table
+      until: janusgraph_table.rc == 0
+      retries: 12
+      delay: 5
+      changed_when: false
+
+    - name: Show JanusGraph status
+      debug:
+        msg:
+          - "JanusGraph Server : ws://{{ ansible_host }}:{{ janusgraph_port }}/gremlin"
+          - "Table HBase : {{ janusgraph_table.stdout }}"
+          - "Log : {{ janusgraph_home }}/logs/janusgraph.log"

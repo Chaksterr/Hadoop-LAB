@@ -12,6 +12,7 @@ A big-data lab that runs on a laptop: Hadoop clusters on virtual machines, built
 ![Spark](https://img.shields.io/badge/PySpark-E25A1C?logo=apachespark&logoColor=white)
 ![ZooKeeper](https://img.shields.io/badge/ZooKeeper-3.8-6DB33F?logo=apache&logoColor=white)
 ![Kafka](https://img.shields.io/badge/Kafka_3.9.2-231F20?logo=apachekafka&logoColor=white)
+![JanusGraph](https://img.shields.io/badge/JanusGraph_1.0.1-3E9CD8?logo=apache&logoColor=white)
 ![Jupyter](https://img.shields.io/badge/Jupyter-F37626?logo=jupyter&logoColor=white)
 ![MySQL](https://img.shields.io/badge/MySQL-4479A1?logo=mysql&logoColor=white)
 
@@ -47,6 +48,7 @@ vagrant up                 # build it
 | **High availability** | Active and standby NameNodes, a 3-node ZooKeeper quorum, JournalNodes and ZKFC for automatic failover |
 | **Data warehousing** | Hive with a MySQL metastore: SQL tables over HDFS files |
 | **NoSQL** | HBase in high availability: active + backup HMaster, RegionServers on the datanodes, shared 3-node ZooKeeper quorum |
+| **Graph database** | JanusGraph on top of HBase: the graph lives in an HBase table, reached through ZooKeeper, so it survives a HMaster failover |
 | **Streaming** | 3-node Kafka cluster (ZooKeeper mode), topic `INGTopic`, Python producer / consumer with a real-time chart in Jupyter |
 | **Operations** | Start and stop playbooks that respect service order (for example HBase stops before HDFS) |
 
@@ -77,6 +79,7 @@ datanode1  DataNode · NodeManager · RegionServer · HMaster (backup)          
 datanode2  DataNode · NodeManager · RegionServer                                     · ZooKeeper
 ```
 Kafka streaming lab (same 3 VMs): one Kafka broker per node (`broker.id` 1, 2, 3), Jupyter on master.
+JanusGraph lab (same 3 VMs): JanusGraph Server on master (port 8182), graph stored in the HBase table `janusgraph`.
 If the active HMaster fails, ZooKeeper detects it and the backup HMaster on datanode1 takes over.
 
 | Node | IP |
@@ -102,6 +105,7 @@ If the active HMaster fails, ZooKeeper detects it and the backup HMaster on data
 | **Hive** | SQL queries over files in HDFS |
 | **MySQL** | Stores Hive's metadata: tables, columns and locations |
 | **HBase** | NoSQL column-family database on HDFS |
+| **JanusGraph** | Graph database queried in Gremlin; stores its vertices and edges in HBase |
 
 ---
 
@@ -172,7 +176,9 @@ scan 'users'
     ├── group_vars/all.yml   # versions, paths and passwords
     ├── start_kafka.yml      # Kafka lab: ZooKeeper → 3 brokers → topic INGTopic
     ├── stop_kafka.yml       # Kafka lab: brokers → ZooKeeper
-    └── roles/               # common · hadoop · format_master · mysql · hive · zookeeper · hbase · kafka · jupyter
+    ├── start_janusgraph.yml # JanusGraph lab: ZooKeeper → HDFS → HBase → JanusGraph Server
+    ├── stop_janusgraph.yml  # JanusGraph lab: JanusGraph → HBase → HDFS → ZooKeeper
+    └── roles/               # common · hadoop · format_master · mysql · hive · zookeeper · hbase · kafka · jupyter · janusgraph
 ```
 
 ---
@@ -185,5 +191,6 @@ scan 'users'
 - HBase HA is installed by the `zookeeper` and `hbase` roles (`HBASE_MANAGES_ZK=false`: HBase uses the shared ZooKeeper quorum).
 - Kafka 3.9.2 runs in ZooKeeper mode (the last line that supports it; Kafka 4.0 uses KRaft only). Its data lives under `/kafka` in the shared ZooKeeper quorum.
 - Jupyter: `jupyter notebook --ip=0.0.0.0 --port=8888 --no-browser --notebook-dir=~/notebooks`, then open `http://192.168.56.10:8888`. The notebook is `kafka_ingtopic_stream.ipynb`.
+- JanusGraph 1.0.1 (Java 8, HBase 2.5) is installed on master by the `janusgraph` role. Start it with `start_janusgraph.yml` (YARN and Hive are skipped to save RAM), then on master: `cd ~/janusgraph && bin/gremlin.sh`, `:remote connect tinkerpop.server conf/remote.yaml session`, `:remote console`. Its log is `~/janusgraph/logs/janusgraph.log`. `stop_cluster.yml` stops JanusGraph before HBase.
 - Don't use `stop-hbase.sh`: in HBase 2.5.12 it hangs. `stop_cluster.yml` handles HBase correctly.
 - Clean reinstall: `vagrant destroy -f && vagrant up`

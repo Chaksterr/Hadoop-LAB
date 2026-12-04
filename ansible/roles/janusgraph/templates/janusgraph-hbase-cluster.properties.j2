@@ -1,0 +1,19 @@
+# {{ ansible_managed }}
+# JanusGraph {{ janusgraph_version }} : graphe stocke dans HBase, via le quorum ZooKeeper.
+gremlin.graph=org.janusgraph.core.JanusGraphFactory
+
+# Stockage : HBase via le quorum ZooKeeper (et non le HMaster :
+# c'est ZooKeeper qui indique a JanusGraph quel HMaster est actif)
+storage.backend=hbase
+storage.hostname={{ groups['zookeepers'] | join(',') }}
+storage.port={{ zookeeper_client_port }}
+storage.hbase.table={{ janusgraph_hbase_table }}
+storage.hbase.ext.zookeeper.znode.parent=/hbase
+
+# Cache
+cache.db-cache=true
+cache.db-cache-size=0.25
+
+# Index de recherche local (sans Elasticsearch)
+index.search.backend=lucene
+index.search.directory={{ janusgraph_index_dir }}

@@ -53,6 +53,12 @@
   roles:
     - jupyter
 
+- name: Install JanusGraph Server on top of HBase (master only)
+  hosts: masters
+  become: yes
+  roles:
+    - janusgraph
+
 - import_playbook: start_cluster.yml
 
 # Cluster is now installed, configured, and formatted.
@@ -60,3 +66,5 @@
 #   ansible-playbook -i inventory.ini start_cluster.yml
 # Kafka streaming lab (only ZooKeeper + Kafka, no HDFS/HBase needed):
 #   ansible-playbook -i inventory.ini start_kafka.yml
+# JanusGraph lab (ZooKeeper + HDFS + HBase + JanusGraph Server):
+#   ansible-playbook -i inventory.ini start_janusgraph.yml

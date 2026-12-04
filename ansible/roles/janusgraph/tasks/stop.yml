@@ -1,0 +1,29 @@
+---
+# roles/janusgraph/tasks/stop.yml
+# Arrete JanusGraph Server (avant HBase, pour qu'il ferme proprement le graphe).
+
+- name: Check whether JanusGraph is installed
+  stat:
+    path: "{{ janusgraph_home }}/bin/janusgraph-server.sh"
+  register: janusgraph_installed
+
+- name: Stop JanusGraph Server
+  shell: "bin/janusgraph-server.sh stop"
+  args:
+    chdir: "{{ janusgraph_home }}"
+  environment:
+    JAVA_HOME: "{{ java_home }}"
+  register: janusgraph_stop
+  when: janusgraph_installed.stat.exists
+  failed_when: false
+  changed_when: "'not running' not in janusgraph_stop.stdout"
+
+- name: Wait until JanusGraph Server has exited
+  shell: "pgrep -f 'org[.]janusgraph[.]graphdb[.]server[.]JanusGraphServer'"
+  register: janusgraph_alive
+  until: janusgraph_alive.rc != 0
+  retries: 20
+  delay: 3
+  when: janusgraph_installed.stat.exists
+  failed_when: false
+  changed_when: false

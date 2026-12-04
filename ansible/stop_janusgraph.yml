@@ -1,0 +1,10 @@
+---
+# ansible/stop_janusgraph.yml
+# Arrete le TP JanusGraph : JanusGraph Server d'abord, puis HBase -> HDFS -> ZooKeeper
+# (stop_cluster.yml, qui arrete aussi YARN et Hive s'ils tournent).
+#
+# Usage :
+#   cd ansible
+#   ansible-playbook -i inventory.ini stop_janusgraph.yml
+
+- import_playbook: stop_cluster.yml

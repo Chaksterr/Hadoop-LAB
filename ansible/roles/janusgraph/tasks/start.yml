@@ -1,0 +1,24 @@
+---
+# roles/janusgraph/tasks/start.yml
+# Demarre JanusGraph Server sur master (HBase doit deja tourner).
+
+- name: Check whether JanusGraph Server is already running
+  shell: "pgrep -f 'org[.]janusgraph[.]graphdb[.]server[.]JanusGraphServer'"
+  register: janusgraph_running
+  failed_when: false
+  changed_when: false
+
+# nohup : le serveur ne doit pas s'arreter quand la session SSH d'Ansible se ferme.
+- name: Start JanusGraph Server
+  shell: "nohup bin/janusgraph-server.sh start {{ janusgraph_server_yaml }}"
+  args:
+    chdir: "{{ janusgraph_home }}"
+  environment:
+    JAVA_HOME: "{{ java_home }}"
+    JAVA_OPTIONS: "{{ janusgraph_java_options }}"
+  when: janusgraph_running.rc != 0
+
+- name: Wait for JanusGraph Server to listen on port {{ janusgraph_port }}
+  wait_for:
+    port: "{{ janusgraph_port }}"
+    timeout: 180
